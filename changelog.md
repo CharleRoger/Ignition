@@ -1,3 +1,10 @@
+# 1.3.0
+- Fixed `ModuleIgnitionTankController` `addedMass` not applying correctly when no propellants are configured.
+- Added configurable tank dry mass computation:
+  - Formula: `TankDensity = TankDensityRoundingFactor * round(TankDensityMultiplier * PropellantDensity^TankDensityExponent / TankDensityRoundingFactor)`
+  - Configurable parameters: `TankDensityMultiplier`, `TankDensityExponent` and `TankDensityRoundingFactor`
+	- Global default parameters can be defined in `IgnitionSettings` (see `ignition-settings.cfg`)
+	- Specific override parameters can be defined in each `ModuleIgnitionTankController`
 # 1.2.3.2
 - Fixed CKAN TweakScale conflict
 - Fixed ignition resources requiring NaN amount for engines with zero isp (contributed by @Aerograch)
