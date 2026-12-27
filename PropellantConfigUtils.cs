@@ -160,12 +160,11 @@ namespace Ignition
             return 1;
         }
 
-        public static double ComputeTankDensity(string resourceName)
+        public static double GetResourceDensity(string resourceName)
         {
             var resourceDefinition = PartResourceLibrary.Instance.GetDefinition(resourceName);
             var unitVolume = GetUnitVolume(resourceName);
-            var density = resourceDefinition.density / unitVolume;
-            return Math.Round(2500000 * Math.Pow(density, 2 / 3.0)) / 200000000;
+            return resourceDefinition.density / unitVolume;
         }
 
         public static string GetPropellantRatiosString(List<Propellant> propellants, List<string> configuredPropellantNames = null)

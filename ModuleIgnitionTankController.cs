@@ -13,6 +13,13 @@ namespace Ignition
         private double VolumeResolution => 1e-5 * VolumeScaled;
 
         [KSPField(isPersistant = true)]
+        public double TankDensityMultiplier = -1;
+        [KSPField(isPersistant = true)]
+        public double TankDensityExponent = -1;
+        [KSPField(isPersistant = true)]
+        public double TankDensityRoundingFactor = -1;
+
+        [KSPField(isPersistant = true)]
         public double addedMass = 0;
 
         [KSPField(isPersistant = true)]
@@ -34,6 +41,15 @@ namespace Ignition
 
         public override void OnStart(StartState state)
         {
+            var settingsNodes = GameDatabase.Instance.GetConfigNodes("IgnitionSettings");
+            if (settingsNodes.Length > 0)
+            {
+                var settings = new IgnitionSettings(settingsNodes[0]);
+                if (TankDensityMultiplier < 0) TankDensityMultiplier = settings.TankDensityMultiplier;
+                if (TankDensityExponent < 0) TankDensityExponent = settings.TankDensityExponent;
+                if (TankDensityRoundingFactor < 0) TankDensityRoundingFactor = settings.TankDensityRoundingFactor;
+            }
+
             UpdatePropellantConfigs();
             RemoveZeroResources();
         }
@@ -63,8 +79,8 @@ namespace Ignition
         {
             var resourceDefinition = PartResourceLibrary.Instance.GetDefinition(resourceName);
 
-            var addedVolume = addNotRemove ? volume : -PreviousVolume;
-            addedVolume *= volumeFraction * GetScale(VolumeScaleExponent);
+            var addedVolume = addNotRemove ? VolumeScaled : -PreviousVolume;
+            addedVolume *= volumeFraction;
 
             var addedAmount = addedVolume / PropellantConfigUtils.GetUnitVolume(resourceName);
 
@@ -73,7 +89,7 @@ namespace Ignition
                 // Set unscaled values because TweakScale will handle them afterwards
                 currentAddedMass += addedVolume * tankDensity / GetScale(MassScaleExponent);
                 currentAddedCost += addedAmount * resourceDefinition.unitCost / GetScale(CostScaleExponent);
-                PreviousVolume = volume;
+                PreviousVolume = VolumeScaled;
             }
 
             var totalAmount = addedAmount;
@@ -88,6 +104,34 @@ namespace Ignition
             part.SetResource(resourceNode);
         }
 
+        public double GetCurrentTankDensity()
+        {
+            var tankDensity = 0.0;
+            if (PropellantConfigCurrent is PropellantConfig propellantConfig) tankDensity = GetPropellantTankDensity(propellantConfig);
+            else if (PropellantConfigCurrent is PropellantCombinationConfig propellantCombinationConfig)
+            {
+                foreach (var propellant in propellantCombinationConfig.Propellants)
+                {
+                    if (propellant.ignoreForIsp) continue;
+
+                    tankDensity += GetPropellantTankDensity(propellantCombinationConfig.PropellantConfigs[propellant.name]) * propellant.ratio / propellantCombinationConfig.TotalPropellantRatio;
+                }
+            }
+
+            return tankDensity;
+        }
+
+        public double GetPropellantTankDensity(PropellantConfig propellant)
+        {
+            if (propellant.TankDensity > 0) return propellant.TankDensity;
+            return ComputeTankDensity(PropellantConfigUtils.GetResourceDensity(propellant.ResourceName));
+        }
+
+        public double ComputeTankDensity(double propellantDensity)
+        {
+            return Math.Round(TankDensityMultiplier * Math.Pow(1000 * propellantDensity, TankDensityExponent) / TankDensityRoundingFactor) * TankDensityRoundingFactor / 1000;
+        }
+
         private void AddOrRemoveConfiguredPropellant(bool addNotRemove)
         {
             currentAddedMass = addedMass;
@@ -95,13 +139,14 @@ namespace Ignition
 
             if (PropellantConfigCurrent is null || PropellantConfigCurrent.Propellants.Count == 0)
             {
-                currentAddedMass = 0;
-                return;
+                currentAddedMass += VolumeScaled * ComputeTankDensity(0.001) / GetScale(MassScaleExponent);
             }
-
-            var totalRatio = 0.0;
-            foreach (var propellant in PropellantConfigCurrent.Propellants) totalRatio += propellant.ratio;
-            foreach (var propellant in PropellantConfigCurrent.Propellants) AddOrRemoveResource(propellant.name, propellant.ratio / totalRatio, PropellantConfigCurrent.TankDensity, addNotRemove);
+            else
+            {
+                var totalRatio = 0.0;
+                foreach (var propellant in PropellantConfigCurrent.Propellants) totalRatio += propellant.ratio;
+                foreach (var propellant in PropellantConfigCurrent.Propellants) AddOrRemoveResource(propellant.name, propellant.ratio / totalRatio, GetCurrentTankDensity(), addNotRemove);
+            }
         }
 
         public override void UnapplyPropellantConfig()

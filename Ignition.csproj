@@ -32,6 +32,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="IgnitionResource.cs" />
+    <Compile Include="IgnitionSettings.cs" />
     <Compile Include="ModuleIgnitionController.cs" />
     <Compile Include="ModuleIgnitionEngineController.cs" />
     <Compile Include="ModuleIgnitionPropellant.cs" />
