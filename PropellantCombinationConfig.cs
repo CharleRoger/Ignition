@@ -5,7 +5,7 @@ namespace Ignition
 {
     public class PropellantCombinationConfig : PropellantConfigBase
     {
-        private double TotalPropellantRatio
+        public double TotalPropellantRatio
         {
             get
             {
@@ -104,6 +104,13 @@ namespace Ignition
                     foreach (var propellant in Propellants)
                     {
                         if (propellant.ignoreForIsp) continue;
+
+                        var propellantTankDensity = PropellantConfigs[propellant.name].TankDensity;
+                        if (propellantTankDensity < 0)
+                        {
+                            _tankDensity = -1;
+                            break;
+                        }
 
                         _tankDensity += PropellantConfigs[propellant.name].TankDensity * propellant.ratio / TotalPropellantRatio;
                     }
