@@ -39,6 +39,8 @@ namespace Ignition
         [UI_Label(scene = UI_Scene.All)]
         public string ResourcesString = "";
 
+        Dictionary<string, PartResource> PreviousResources = new Dictionary<string, PartResource>();
+
         public override void OnStart(StartState state)
         {
             var settingsNodes = GameDatabase.Instance.GetConfigNodes("IgnitionSettings");
@@ -82,25 +84,38 @@ namespace Ignition
             var addedVolume = addNotRemove ? VolumeScaled : -PreviousVolume;
             addedVolume *= volumeFraction;
 
-            var addedAmount = addedVolume / PropellantConfigUtils.GetUnitVolume(resourceName);
+            var addedMaxAmount = addedVolume / PropellantConfigUtils.GetUnitVolume(resourceName);
 
             if (addNotRemove)
             {
                 // Set unscaled values because TweakScale will handle them afterwards
                 currentAddedMass += addedVolume * tankDensity / GetScale(MassScaleExponent);
-                currentAddedCost += addedAmount * resourceDefinition.unitCost / GetScale(CostScaleExponent);
+                currentAddedCost += addedMaxAmount * resourceDefinition.unitCost / GetScale(CostScaleExponent);
                 PreviousVolume = VolumeScaled;
             }
 
-            var totalAmount = addedAmount;
-            if (part.Resources.Contains(resourceName)) totalAmount += part.Resources.Get(resourceName).maxAmount;
-            if (totalAmount < 0) totalAmount = 0;
+            var totalMaxAmount = addedMaxAmount;
+            if (part.Resources.Contains(resourceName)) totalMaxAmount += part.Resources.Get(resourceName).maxAmount;
+            if (totalMaxAmount < VolumeResolution)
+            {
+                part.RemoveResource(resourceName);
+                return;
+            }
+
+            var totalAmount = totalMaxAmount;
+            if (PreviousResources.ContainsKey(resourceName))
+            {
+                var previousResource = PreviousResources[resourceName];
+                if (previousResource.amount < previousResource.maxAmount - VolumeResolution) totalAmount = previousResource.amount;
+            }
+            if (totalAmount > totalMaxAmount) totalAmount = totalMaxAmount;
+            if (totalAmount < VolumeResolution) totalAmount = 0;
 
             var resourceNode = new ConfigNode();
             resourceNode.name = "RESOURCE";
             resourceNode.AddValue("name", resourceName);
             resourceNode.AddValue("amount", totalAmount);
-            resourceNode.AddValue("maxAmount", totalAmount);
+            resourceNode.AddValue("maxAmount", totalMaxAmount);
             part.SetResource(resourceNode);
         }
 
@@ -151,6 +166,9 @@ namespace Ignition
 
         public override void UnapplyPropellantConfig()
         {
+            PreviousResources = new Dictionary<string, PartResource>();
+            foreach (var partResource in part.Resources) PreviousResources[partResource.resourceName] = partResource;
+
             AddOrRemoveConfiguredPropellant(false);
         }
 

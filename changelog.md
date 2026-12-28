@@ -1,5 +1,6 @@
 # 1.3.0
 - Fixed `ModuleIgnitionTankController` `addedMass` not applying correctly when no propellants are configured.
+- Fixed resource amounts not being maintained when `ModuleIgnitionTankController` is reloaded, e.g. when switching resources or loading a saved vessel.
 - Added configurable tank dry mass computation:
   - Formula: `TankDensity = TankDensityRoundingFactor * round(TankDensityMultiplier * PropellantDensity^TankDensityExponent / TankDensityRoundingFactor)`
   - Configurable parameters: `TankDensityMultiplier`, `TankDensityExponent` and `TankDensityRoundingFactor`
