@@ -20,6 +20,10 @@ Ignition is a plugin for Kerbal Space Program which provides a simple framework 
 
 ## Usage
 
+### IgnitionSettings
+
+The `IgnitionSettings` node stores global settings for certain bits of internal functionality. Currently, the only settings are parameters for automatic tank dry-density computation. See `ignition-settings.cfg` for details.
+
 ### IgnitionPropellantConfig
 
 Any resource used as a propellant by Ignition requires a `IgnitionPropellantConfig` defined in any .cfg file anywhere in your GameData directory, which takes the following fields:
@@ -172,12 +176,18 @@ RCS controllers cannot be configured with an ignitor resource.
 
 #### ModuleIgnitionTankController
 
-Controls propellant combinations and ignition simulation of a `ModuleEngines` with the following fields:
+Controls propellant combinations, tank dry-density computation and assignment of `RESOURCE` nodes to the part with the following fields:
 
 - `moduleID` = Unique id of this module.
 - `volume` = Total volume for propellant storage in litres **NOT** stock KSP units of five-litres.
 - `addedMass` = Mass added to the part, not counting any resources.
 - `addedCost` = Cost added to the part, not counting any resources.
+
+Additional fields can be used to override the global tank dry-density computation defined in `IgnitionSettings` with custom parameters (see `ignition-settings.cfg` for details):
+
+- `TankDensityMultiplier`
+- `TankDensityExponent`
+- `TankDensityRoundingFactor`
 
 ### ModuleIgnitionPropellant
 
